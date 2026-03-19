@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>评估报告 - RAG 自动化测试系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 评估报告</h1>
+            <p class="subtitle">报告 ID: {{ report.report_id }}</p>
+            <a href="{{ url_for('main.index') }}" class="btn btn-secondary">← 返回首页</a>
+        </header>
+
+        <main>
+            <!-- 概览卡片 -->
+            <section class="overview-section">
+                <h2>📈 评估概览</h2>
+                <div class="overview-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">{{ report.total_cases }}</div>
+                        <div class="stat-label">总用例数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ report.successful_cases }}</div>
+                        <div class="stat-label">成功处理</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ report.failed_cases }}</div>
+                        <div class="stat-label">失败用例</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ "%.2f"|format(report.average_accuracy * 100) }}%</div>
+                        <div class="stat-label">平均准确率</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ "%.2f"|format(report.average_recall * 100) }}%</div>
+                        <div class="stat-label">平均召回率</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ "%.1f"|format(report.total_latency_ms / 1000) }}s</div>
+                        <div class="stat-label">总耗时</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 图表区域 -->
+            <section class="charts-section">
+                <div class="chart-container">
+                    <h3>准确率分布</h3>
+                    <canvas id="accuracyChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>召回率分布</h3>
+                    <canvas id="recallChart"></canvas>
+                </div>
+            </section>
+
+            <!-- 详细结果表格 -->
+            <section class="results-section">
+                <h2>📋 详细结果</h2>
+                <div class="table-actions">
+                    <a href="{{ url_for('main.export_csv', report_id=report.report_id) }}" class="btn btn-primary">
+                        📥 导出 CSV
+                    </a>
+                </div>
+                <div class="table-wrapper">
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>用户问题</th>
+                                <th>标准答案</th>
+                                <th>RAG 回答</th>
+                                <th>准确率</th>
+                                <th>召回率</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in report.results %}
+                            <tr class="{{ 'row-success' if result.is_correct else 'row-error' }}">
+                                <td>{{ result.case_id }}</td>
+                                <td class="text-truncate" title="{{ result.query }}">{{ result.query }}</td>
+                                <td class="text-truncate" title="{{ result.ground_truth_answer }}">{{ result.ground_truth_answer }}</td>
+                                <td class="text-truncate" title="{{ result.rag_answer }}">{{ result.rag_answer or 'N/A' }}</td>
+                                <td>
+                                    <span class="score-badge score-{{ 'high' if result.accuracy_score >= 0.7 else 'medium' if result.accuracy_score >= 0.5 else 'low' }}">
+                                        {{ "%.2f"|format(result.accuracy_score * 100) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="score-badge score-{{ 'high' if result.recall_score >= 0.7 else 'medium' if result.recall_score >= 0.5 else 'low' }}">
+                                        {{ "%.2f"|format(result.recall_score * 100) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if result.rag_response.success %}
+                                        <span class="status-badge status-success">✓ 成功</span>
+                                    {% else %}
+                                        <span class="status-badge status-error">✗ 失败</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 RAG 自动化测试系统</p>
+        </footer>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">{{ message }}<button class="flash-close" onclick="this.parentElement.remove()">×</button></div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script>
+        // 准确率分布图
+        const accuracyCtx = document.getElementById('accuracyChart').getContext('2d');
+        new Chart(accuracyCtx, {
+            type: 'bar',
+            data: {
+                labels: ['优秀 (≥90%)', '良好 (≥70%)', '一般 (≥50%)', '较差 (<50%)'],
+                datasets: [{
+                    label: '用例数量',
+                    data: [
+                        {{ accuracy_dist.excellent }},
+                        {{ accuracy_dist.good }},
+                        {{ accuracy_dist.fair }},
+                        {{ accuracy_dist.poor }}
+                    ],
+                    backgroundColor: ['#4CAF50', '#8BC34A', '#FFC107', '#F44336']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        // 召回率分布图
+        const recallCtx = document.getElementById('recallChart').getContext('2d');
+        new Chart(recallCtx, {
+            type: 'bar',
+            data: {
+                labels: ['优秀 (≥90%)', '良好 (≥70%)', '一般 (≥50%)', '较差 (<50%)'],
+                datasets: [{
+                    label: '用例数量',
+                    data: [
+                        {{ recall_dist.excellent }},
+                        {{ recall_dist.good }},
+                        {{ recall_dist.fair }},
+                        {{ recall_dist.poor }}
+                    ],
+                    backgroundColor: ['#2196F3', '#03A9F4', '#FFC107', '#F44336']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    </script>
+</body>
+</html>

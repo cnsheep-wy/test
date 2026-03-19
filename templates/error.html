@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>错误 - RAG 自动化测试系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>❌ 错误</h1>
+        </header>
+        <main>
+            <div class="error-box">
+                <p>{{ error or '发生未知错误' }}</p>
+                <a href="{{ url_for('main.index') }}" class="btn btn-primary">返回首页</a>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

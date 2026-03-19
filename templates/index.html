@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG 自动化测试系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 RAG 自动化测试系统</h1>
+            <p class="subtitle">检索增强生成服务性能评估平台</p>
+            {% if is_mock_mode %}
+            <div class="alert alert-info">
+                ℹ️ 当前运行在 <strong>Mock 模式</strong>，使用模拟数据进行演示。
+                请在 <code>.env</code> 文件中设置 <code>USE_MOCK_RAG=false</code> 并配置真实的 RAG API 地址。
+            </div>
+            {% endif %}
+        </header>
+
+        <main>
+            <section class="upload-section">
+                <h2>📤 上传测试数据集</h2>
+                <form action="{{ url_for('main.upload_file') }}" method="POST" enctype="multipart/form-data" class="upload-form">
+                    <div class="form-group">
+                        <label for="file" class="file-label">
+                            <div class="file-input-wrapper">
+                                <input type="file" id="file" name="file" accept=".csv" required>
+                                <span class="file-input-text">点击选择 CSV 文件或拖拽到此处</span>
+                            </div>
+                        </label>
+                        <p class="file-hint">支持的文件格式：.csv（最大 16MB）</p>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <span class="btn-icon">🚀</span> 开始评估
+                    </button>
+                </form>
+            </section>
+
+            <section class="format-section">
+                <h2>📋 CSV 文件格式要求</h2>
+                <div class="format-grid">
+                    <div class="format-card">
+                        <h3>必需列</h3>
+                        <ul class="column-list">
+                            {% for col_name, variants in column_requirements.required_columns.items() %}
+                            <li><strong>{{ col_name }}</strong> <span class="variants">支持：{{ variants | join(', ') }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="format-card">
+                        <h3>可选列</h3>
+                        <ul class="column-list">
+                            {% for col_name, variants in column_requirements.optional_columns.items() %}
+                            <li><strong>{{ col_name }}</strong> <span class="variants">支持：{{ variants | join(', ') }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                <div class="example-box">
+                    <h4>示例数据：</h4>
+                    <pre><code>query,ground_truth_answer,ground_truth_context
+什么是机器学习？,机器学习是人工智能的一个分支...,机器学习，也称为 ML，是一种...
+如何训练神经网络？,训练神经网络需要以下步骤...,神经网络训练包括前向传播和反向传播...</code></pre>
+                </div>
+                <a href="/static/sample_dataset.csv" class="btn btn-secondary" download>📥 下载示例数据集</a>
+            </section>
+
+            <section class="process-section">
+                <h2>⚙️ 评估流程</h2>
+                <div class="process-steps">
+                    <div class="step"><div class="step-number">1</div><div class="step-content"><h4>上传 CSV</h4><p>上传包含测试用例的 CSV 文件</p></div></div>
+                    <div class="step"><div class="step-number">2</div><div class="step-content"><h4>调用 RAG</h4><p>系统自动调用 RAG 服务获取回答</p></div></div>
+                    <div class="step"><div class="step-number">3</div><div class="step-content"><h4>评估对比</h4><p>计算准确率和召回率等指标</p></div></div>
+                    <div class="step"><div class="step-number">4</div><div class="step-content"><h4>查看报告</h4><p>可视化展示评估结果和详细数据</p></div></div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 RAG 自动化测试系统 | <a href="{{ url_for('main.health_check') }}" target="_blank">健康检查</a></p>
+        </footer>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">{{ message }}<button class="flash-close" onclick="this.parentElement.remove()">×</button></div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

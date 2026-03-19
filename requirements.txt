@@ -1,0 +1,23 @@
+# RAG 自动化测试系统 - Python 依赖
+
+# Web 框架
+Flask>=2.3.0
+Werkzeug>=2.3.0
+
+# 数据处理
+pandas>=2.0.0
+
+# HTTP 客户端
+requests>=2.31.0
+
+# 环境变量管理
+python-dotenv>=1.0.0
+
+# 可选：语义相似度计算（如果无法安装，系统将自动降级到文本匹配）
+# sentence-transformers>=2.2.0  # 需要 PyTorch，可选
+# ragas>=0.0.20  # RAG 评估框架，可选
+
+# 开发依赖（可选）
+# pytest>=7.0.0
+# black>=23.0.0
+# flake8>=6.0.0
